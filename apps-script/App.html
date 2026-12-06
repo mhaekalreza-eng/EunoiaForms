@@ -301,6 +301,41 @@ async function renderBayar() {
   if (!S.form) S.form = { kavling: store.get('kas_kav') || '', tipe: 'iuran', bulan: [], khusus_id: '', nominal: '', manual: false, tanggal: todayIso(), catatan: '', file: null };
   drawBayar();
 }
+/**
+ * Pilihan bulan dibagi dua: yang harus lunas s/d bulan ini (tunggakan merah, bulan ini kuning)
+ * dan yang boleh dibayar di muka. Tahun baru diberi pemisah supaya Des dan Jan jelas berbeda.
+ */
+function monthPicker(bulan, now, f) {
+  const paid = b => b.status === 'lunas' || b.status === 'prepaid';
+  const wajib = bulan.filter(b => b.ym <= now), muka = bulan.filter(b => b.ym > now);
+  const due = wajib.filter(b => !paid(b) && b.status !== 'klaim');
+  const total = due.reduce((a, b) => a + b.tarif, 0);
+  const cell = b => {
+    const on = f.bulan.includes(b.ym);
+    let cls = 'future', tag = rp(b.tarif).replace('Rp ', '');
+    if (paid(b)) { cls = 'paid'; tag = 'lunas'; }
+    else if (b.status === 'klaim') { cls = 'paid'; tag = 'diklaim'; }
+    else if (b.ym < now) { cls = 'overdue'; tag = 'tunggakan'; }
+    else if (b.ym === now) { cls = 'current'; tag = 'bulan ini'; }
+    return `<label class="${cls} ${on ? 'on' : ''}" title="${esc(lb(b.ym) + ' · ' + rp(b.tarif))}"><input type="checkbox" value="${b.ym}" ${on ? 'checked' : ''}>${lbShort(b.ym)}<small>${tag}</small></label>`;
+  };
+  const grid = list => {
+    let out = '', year = null;
+    list.forEach(b => {
+      const y = b.ym.slice(0, 4);
+      if (year !== null && y !== year) out += `<div class="yr">${y}</div>`;
+      year = y; out += cell(b);
+    });
+    return `<div class="months">${out}</div>`;
+  };
+  const note = due.length
+    ? `<div class="due-note"><div><b>Harus dibayar s/d ${lb(now)}</b><br>${due.length} bulan · ${rp(total)}</div>
+        <button type="button" class="btn ghost" id="pilih-due" data-yms="${due.map(b => b.ym).join(',')}">Pilih semua</button></div>`
+    : `<div class="due-note ok">✓ Sudah lunas s/d ${lb(now)}. Bulan berikutnya boleh dibayar di muka.</div>`;
+  return `<label class="f">Bulan yang dibayar (boleh lebih dari satu)</label>${note}
+    <div class="sub-h">Sampai ${lb(now)}</div>${grid(wajib)}
+    <div class="sub-h">Bayar di muka <span class="muted">(opsional, mulai ${lb(addM(now, 1))})</span></div>${grid(muka)}`;
+}
 function drawBayar() {
   const info = S.formInfo, f = S.form, el = $('#bayar-form');
   const r = info.rumah.find(x => x.kavling === f.kavling);
@@ -317,11 +352,7 @@ function drawBayar() {
     <label class="f" for="f-kav">Kavling</label>
     <select id="f-kav"><option value="">— pilih —</option>${info.rumah.map(x => `<option value="${esc(x.kavling)}" ${x.kavling === f.kavling ? 'selected' : ''}>${esc(x.kavling + ' – ' + x.nama)}</option>`).join('')}</select>
     ${info.khusus.length ? `<label class="f">Jenis</label><div class="seg"><button data-tipe="iuran" class="${f.tipe === 'iuran' ? 'on' : ''}">Iuran bulanan</button><button data-tipe="khusus" class="${f.tipe === 'khusus' ? 'on' : ''}">Iuran khusus</button></div>` : ''}
-    ${f.tipe === 'iuran' ? (r ? `<label class="f">Bulan yang dibayar (boleh lebih dari satu)</label><div class="months">${bulan.map(b => {
-        const paid = b.status === 'lunas' || b.status === 'prepaid';
-        const on = f.bulan.includes(b.ym);
-        return `<label class="${on ? 'on' : ''} ${paid ? 'paid' : ''}"><input type="checkbox" value="${b.ym}" ${on ? 'checked' : ''}>${lbShort(b.ym)}<small>${paid ? 'lunas' : b.status === 'klaim' ? 'diklaim' : rp(b.tarif).replace('Rp ', '')}</small></label>`;
-      }).join('')}</div>` : '<p class="small muted" style="margin-top:10px">Pilih kavling dulu.</p>')
+    ${f.tipe === 'iuran' ? (r ? monthPicker(bulan, info.bulanIni, f) : '<p class="small muted" style="margin-top:10px">Pilih kavling dulu.</p>')
       : `<label class="f" for="f-kh">Iuran khusus</label><select id="f-kh"><option value="">— pilih —</option>${info.khusus.map(k => `<option value="${esc(k.id)}" ${k.id === f.khusus_id ? 'selected' : ''}>${esc(k.nama)} (${rp(k.nominal)})</option>`).join('')}</select>`}
     <label class="f" for="f-nom">Nominal yang ditransfer (Rp)</label>
     <input id="f-nom" type="number" inputmode="numeric" min="1" value="${esc(f.nominal)}">
@@ -340,6 +371,9 @@ function drawBayar() {
   document.querySelectorAll('.months input').forEach(c => c.onchange = () => {
     f.bulan = c.checked ? [...f.bulan, c.value].sort() : f.bulan.filter(x => x !== c.value); f.manual = false; drawBayar();
   });
+  if ($('#pilih-due')) $('#pilih-due').onclick = () => {
+    f.bulan = [...new Set([...f.bulan, ...$('#pilih-due').dataset.yms.split(',')])].sort(); f.manual = false; drawBayar();
+  };
   $('#f-nom').oninput = e => { f.nominal = e.target.value; f.manual = true; };
   $('#f-tgl').onchange = e => f.tanggal = e.target.value;
   $('#f-cat').oninput = e => f.catatan = e.target.value;

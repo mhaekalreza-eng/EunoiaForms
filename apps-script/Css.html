@@ -189,6 +189,18 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 }
 .months label small { color: var(--muted); font-size: 11px; }
 .months input { display: none; }
+/* status bulan di form Bayar: tunggakan merah, bulan ini kuning, di muka netral */
+.months label.overdue { border: 1.5px solid var(--critical); }
+.months label.overdue small { color: var(--critical); font-weight: 700; }
+.months label.current { border: 1.5px solid var(--warning); background: color-mix(in srgb, var(--warning) 14%, transparent); }
+.months label.current small { color: var(--ink); font-weight: 700; }
+.months label.future { border-color: var(--grid); }
+.months .yr { grid-column: 1 / -1; font: 700 12px var(--font-body); letter-spacing: .08em; color: var(--muted); padding: 4px 2px 0; border-top: 1px dashed var(--axis); margin-top: 2px; }
+.sub-h { font-size: 12.5px; font-weight: 700; color: var(--ink-2); margin: 12px 0 6px; }
+.due-note { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 0 2px; padding: 10px 12px; border-radius: 10px; font-size: 13.5px;
+  background: color-mix(in srgb, var(--warning) 16%, var(--surface)); border: 1px solid color-mix(in srgb, var(--warning) 45%, transparent); }
+.due-note.ok { background: color-mix(in srgb, var(--good) 12%, var(--surface)); border-color: color-mix(in srgb, var(--good) 40%, transparent); }
+.due-note .btn { min-height: 38px; padding: 6px 12px; flex: none; }
 .months label.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .months label.on small { color: inherit; opacity: .85; }
 .months label.paid { border-style: dashed; color: var(--muted); }
