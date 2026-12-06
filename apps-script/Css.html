@@ -189,9 +189,12 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 }
 .months label small { color: var(--muted); font-size: 11px; }
 .months input { display: none; }
-/* status bulan di form Bayar: tunggakan merah, bulan ini kuning, di muka netral */
-.months label.overdue { border: 1.5px solid var(--critical); }
-.months label.overdue small { color: var(--critical); font-weight: 700; }
+/* status bulan di form Bayar: bulan lalu yang belum tercatat bertitik kuning lembut, bulan ini kuning penuh, di muka netral */
+.months label.overdue { border: 1.5px dashed color-mix(in srgb, var(--warning) 75%, var(--axis)); }
+.months label.overdue small { color: var(--ink-2); font-weight: 600; }
+.months label.overdue small::before, .months label.current small::before {
+  content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--warning); margin-right: 5px; vertical-align: 1px;
+}
 .months label.current { border: 1.5px solid var(--warning); background: color-mix(in srgb, var(--warning) 14%, transparent); }
 .months label.current small { color: var(--ink); font-weight: 700; }
 .months label.future { border-color: var(--grid); }

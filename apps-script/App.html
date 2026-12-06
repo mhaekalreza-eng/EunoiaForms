@@ -302,7 +302,8 @@ async function renderBayar() {
   drawBayar();
 }
 /**
- * Pilihan bulan dibagi dua: yang harus lunas s/d bulan ini (tunggakan merah, bulan ini kuning)
+ * Pilihan bulan dibagi dua: yang sebaiknya lunas s/d bulan ini (bulan lalu bertanda kuning lembut,
+ * bulan ini kuning penuh)
  * dan yang boleh dibayar di muka. Tahun baru diberi pemisah supaya Des dan Jan jelas berbeda.
  */
 function monthPicker(bulan, now, f) {
@@ -315,7 +316,7 @@ function monthPicker(bulan, now, f) {
     let cls = 'future', tag = rp(b.tarif).replace('Rp ', '');
     if (paid(b)) { cls = 'paid'; tag = 'lunas'; }
     else if (b.status === 'klaim') { cls = 'paid'; tag = 'diklaim'; }
-    else if (b.ym < now) { cls = 'overdue'; tag = 'tunggakan'; }
+    else if (b.ym < now) { cls = 'overdue'; tag = 'belum'; }
     else if (b.ym === now) { cls = 'current'; tag = 'bulan ini'; }
     return `<label class="${cls} ${on ? 'on' : ''}" title="${esc(lb(b.ym) + ' · ' + rp(b.tarif))}"><input type="checkbox" value="${b.ym}" ${on ? 'checked' : ''}>${lbShort(b.ym)}<small>${tag}</small></label>`;
   };
@@ -329,7 +330,7 @@ function monthPicker(bulan, now, f) {
     return `<div class="months">${out}</div>`;
   };
   const note = due.length
-    ? `<div class="due-note"><div><b>Harus dibayar s/d ${lb(now)}</b><br>${due.length} bulan · ${rp(total)}</div>
+    ? `<div class="due-note"><div><b>Belum tercatat s/d ${lb(now)}</b><br>${due.length} bulan · ${rp(total)}</div>
         <button type="button" class="btn ghost" id="pilih-due" data-yms="${due.map(b => b.ym).join(',')}">Pilih semua</button></div>`
     : `<div class="due-note ok">✓ Sudah lunas s/d ${lb(now)}. Bulan berikutnya boleh dibayar di muka.</div>`;
   return `<label class="f">Bulan yang dibayar (boleh lebih dari satu)</label>${note}
